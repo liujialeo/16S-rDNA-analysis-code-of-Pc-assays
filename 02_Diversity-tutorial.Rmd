@@ -1,0 +1,430 @@
+---
+title: "Diversity-tutorial"
+author: "Jia Liu"
+date: "`r Sys.Date()`"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Vignette Title}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+# 简介 Introduction
+
+## 安装 Installation
+
+The [amplicon R package](https://github.com/microbiota)
+facilitates statistics and visualization of amplicon profiling data, in
+particular 16S and ITS alpha / beta diversity, and taxonomy composition.
+
+```{r install, eval=FALSE, include=TRUE}
+rm(list = ls())
+# 基于github安装
+# library(devtools)  
+# install_github("microbiota/amplicon")
+
+#基于bioconductor安装，暂不可用
+# library(BiocManager)
+# BiocManager::install("amplicon")
+```
+
+加载R包 Load the package
+
+```{r loading}
+suppressWarnings(suppressMessages(library(amplicon)))
+```
+
+
+## 实验设计 Design/Metadata
+
+设置基本参数：读取实验设计、设置分组列名、图片宽高
+
+Setting the basic parameter
+
+```{r parameter, warning=FALSE}
+# Data reading
+metadata = read.table("metadata.tsv", header=T, row.names=1, sep="\t", comment.char="", stringsAsFactors = F)
+head(metadata, n = 3)
+metadata$Group <- factor(metadata$Group,levels = c("Con","DSS","TRXA","PC"))
+
+# colnames of group ID in metadata
+# 设置实验分组列名
+group = "Group"
+# Output figure width and height  
+# Letter纸图片尺寸为单栏89 mm，双栏183 mm，页面最宽为247 mm
+# 推荐比例16：10，即半版89 mm x 56 mm; 183 mm x 114 mm
+width = 120
+height = 90
+
+# 手动指定分组列和顺序，默认为字母顺序
+# metadata[[group]] = factor(metadata[[group]], levels = c("WT","KO","OE"))
+# 按实验设计中分组出现顺序
+# metadata[[group]] = factor(metadata[[group]], levels = unique(metadata[[group]]))
+```
+
+# α多样性 Alpha diversity
+
+## 箱线图+统计 Boxplot+Statistics
+
+绘制主要分三步：
+Plotting each figure mainly include three step:
+
+1. 读取数据并预览格式Reading data and viewing format;
+2. 参数调整和绘图Paramters adjustment and plotting;
+3. 保存图片Saving figure.
+
+```{r alpha_boxplot, fig.show='asis', fig.width=4, fig.height=2.5}
+# vegan.txt中还有6种常用α多样性，alpha.txt中有11种α多样性
+alpha_div = read.table("alpha/alpha.txt", header=T, row.names=1, sep="\t", comment.char="")
+head(alpha_div, n = 3)
+# capitalize
+library(Hmisc)
+colnames(alpha_div) = capitalize(colnames(alpha_div))
+dput(colnames(alpha_div))
+# 选择指数"Berger_parker", "Buzas_gibson", "Chao1", "Dominance", "Equitability", 
+#"Jost", "Jost1", "Reads", "Richness", "Robbins", "Simpson", "Shannon_e", 
+#"Shannon_2", "Shannon_10"
+alpha_index = "Shannon_e"
+
+# 设置颜色
+# 确保颜色向量长度至少与unique site的数量一致
+mycolor <- brewer.pal(min(20, length(unique(metadata$Group))), "Spectral")
+mycolor <- c("#a0a0a4","#5757f9","#92d1f4","#ec89a5")
+# Plotting alpha diversity Richness boxplot and stat
+(p1 = alpha_boxplot(alpha_div, index = alpha_index, metadata, groupID = group)+
+    theme(text = element_text(size = 20))+
+    theme(axis.text.x = element_text(angle = 45,hjust=1, vjust=1))+
+    ggplot2::scale_color_manual(values=mycolor))
+
+# Saving figure
+# 保存图片，大家可以修改图片名称和位置，长宽单位为毫米
+ggsave(paste0("alpha/alpha_boxplot_",alpha_index,".pdf"), p1, width = width, height = height, units = "mm")
+# 另存图片用于后期拼图
+
+
+# 尝试探索不同的多样性各类
+colnames(alpha_div)
+alpha_index = "Berger_parker"
+(p2 = alpha_boxplot(alpha_div, index = alpha_index, metadata, groupID = group)+
+    theme(text = element_text(size = 20))+
+    theme(axis.text.x = element_text(angle = 45,hjust=1, vjust=1))+
+    ggplot2::scale_color_manual(values=mycolor))
+ggsave(paste0("alpha/alpha_boxplot_",alpha_index,".pdf"), p2, width = width, height = height, units = "mm")
+###
+colnames(alpha_div)
+alpha_index = "Buzas_gibson"
+(p3 = alpha_boxplot(alpha_div, index = alpha_index, metadata, groupID = group)+
+    theme(text = element_text(size = 20))+
+    theme(axis.text.x = element_text(angle = 45,hjust=1, vjust=1))+
+    ggplot2::scale_color_manual(values=mycolor))
+ggsave(paste0("alpha/alpha_boxplot_",alpha_index,".pdf"), p3, width = width, height = height, units = "mm")
+###
+colnames(alpha_div)
+alpha_index = "Chao1"
+(p4 = alpha_boxplot(alpha_div, index = alpha_index, metadata, groupID = group)+
+    theme(text = element_text(size = 20))+
+    theme(axis.text.x = element_text(angle = 45,hjust=1, vjust=1))+
+    ggplot2::scale_color_manual(values=mycolor))
+ggsave(paste0("alpha/alpha_boxplot_",alpha_index,".pdf"), p4, width = width, height = height, units = "mm")
+###
+colnames(alpha_div)
+alpha_index = "Dominance"
+(p5 = alpha_boxplot(alpha_div, index = alpha_index, metadata, groupID = group)+
+    theme(text = element_text(size = 20))+
+    theme(axis.text.x = element_text(angle = 45,hjust=1, vjust=1))+
+    ggplot2::scale_color_manual(values=mycolor))
+ggsave(paste0("alpha/alpha_boxplot_",alpha_index,".pdf"), p5, width = width, height = height, units = "mm")
+###
+colnames(alpha_div)
+alpha_index = "Equitability"
+(p6 = alpha_boxplot(alpha_div, index = alpha_index, metadata, groupID = group)+
+    theme(text = element_text(size = 20))+
+    theme(axis.text.x = element_text(angle = 45,hjust=1, vjust=1))+
+    ggplot2::scale_color_manual(values=mycolor))
+ggsave(paste0("alpha/alpha_boxplot_",alpha_index,".pdf"), p6, width = width, height = height, units = "mm")
+###
+colnames(alpha_div)
+alpha_index = "Jost"
+(p7 = alpha_boxplot(alpha_div, index = alpha_index, metadata, groupID = group)+
+    theme(text = element_text(size = 20))+
+    theme(axis.text.x = element_text(angle = 45,hjust=1, vjust=1))+
+    ggplot2::scale_color_manual(values=mycolor))
+ggsave(paste0("alpha/alpha_boxplot_",alpha_index,".pdf"), p7, width = width, height = height, units = "mm")
+###
+colnames(alpha_div)
+alpha_index = "Jost1"
+(p7 = alpha_boxplot(alpha_div, index = alpha_index, metadata, groupID = group)+
+    theme(text = element_text(size = 20))+
+    theme(axis.text.x = element_text(angle = 45,hjust=1, vjust=1))+
+    ggplot2::scale_color_manual(values=mycolor))
+ggsave(paste0("alpha/alpha_boxplot_",alpha_index,".pdf"), p7, width = width, height = height, units = "mm")
+###
+colnames(alpha_div)
+alpha_index = "Reads"
+(p7 = alpha_boxplot(alpha_div, index = alpha_index, metadata, groupID = group)+
+    theme(text = element_text(size = 20))+
+    theme(axis.text.x = element_text(angle = 45,hjust=1, vjust=1))+
+    ggplot2::scale_color_manual(values=mycolor))
+ggsave(paste0("alpha/alpha_boxplot_",alpha_index,".pdf"), p7, width = width, height = height, units = "mm")
+###
+colnames(alpha_div)
+alpha_index = "Richness"
+(p7 = alpha_boxplot(alpha_div, index = alpha_index, metadata, groupID = group)+
+    theme(text = element_text(size = 20))+
+    theme(axis.text.x = element_text(angle = 45,hjust=1, vjust=1))+
+    ggplot2::scale_color_manual(values=mycolor))
+ggsave(paste0("alpha/alpha_boxplot_",alpha_index,".pdf"), p7, width = width, height = height, units = "mm")
+###
+colnames(alpha_div)
+alpha_index = "Robbins"
+(p7 = alpha_boxplot(alpha_div, index = alpha_index, metadata, groupID = group)+
+    theme(text = element_text(size = 20))+
+    theme(axis.text.x = element_text(angle = 45,hjust=1, vjust=1))+
+    ggplot2::scale_color_manual(values=mycolor))
+ggsave(paste0("alpha/alpha_boxplot_",alpha_index,".pdf"), p7, width = width, height = height, units = "mm")
+###
+colnames(alpha_div)
+alpha_index = "Simpson"
+(p7 = alpha_boxplot(alpha_div, index = alpha_index, metadata, groupID = group)+
+    theme(text = element_text(size = 20))+
+    theme(axis.text.x = element_text(angle = 45,hjust=1, vjust=1))+
+    ggplot2::scale_color_manual(values=mycolor))
+ggsave(paste0("alpha/alpha_boxplot_",alpha_index,".pdf"), p7, width = width, height = height, units = "mm")
+###
+colnames(alpha_div)
+alpha_index = "Shannon_e"
+(p7 = alpha_boxplot(alpha_div, index = alpha_index, metadata, groupID = group)+
+    theme(text = element_text(size = 20))+
+    theme(axis.text.x = element_text(angle = 45,hjust=1, vjust=1))+
+    ggplot2::scale_color_manual(values=mycolor))
+ggsave(paste0("alpha/alpha_boxplot_",alpha_index,".pdf"), p7, width = width, height = height, units = "mm")
+###
+colnames(alpha_div)
+alpha_index = "Shannon_2"
+(p7 = alpha_boxplot(alpha_div, index = alpha_index, metadata, groupID = group)+
+    theme(text = element_text(size = 20))+
+    theme(axis.text.x = element_text(angle = 45,hjust=1, vjust=1))+
+    ggplot2::scale_color_manual(values=mycolor))
+ggsave(paste0("alpha/alpha_boxplot_",alpha_index,".pdf"), p7, width = width, height = height, units = "mm")
+###
+colnames(alpha_div)
+alpha_index = "Shannon_10"
+(p7 = alpha_boxplot(alpha_div, index = alpha_index, metadata, groupID = group)+
+    theme(text = element_text(size = 20))+
+    theme(axis.text.x = element_text(angle = 45,hjust=1, vjust=1))+
+    ggplot2::scale_color_manual(values=mycolor))
+ggsave(paste0("alpha/alpha_boxplot_",alpha_index,".pdf"), p7, width = width, height = height, units = "mm")
+
+
+```
+
+
+## 稀释曲线+标准误 Rarefaction curve and standard error
+
+```{r alpha_rare, fig.show='asis', fig.width=4, fig.height=2.5}
+# 数据读取 Data reading
+alpha_rare = read.table("alpha/alpha_rare.txt", header=T, row.names=1, sep="\t", comment.char="")
+alpha_rare[1:3, 1:3]
+
+# 绘制稀释曲线+标准误 Plotting alpha rarefaction curve in group mean with standard error
+(p = alpha_rare_curve(alpha_rare, metadata, groupID = group))
+
+# 保存图片 Saving figure
+ggsave("alpha/alpha_rarefaction_curve.pdf", p, width = width, height = height, units = "mm")
+p2 = p
+
+```
+
+## 各组多样性种组比较 Venn/Upset/Sanky
+
+命令行 sp_vennDiagram.sh 绘制维恩图
+
+推荐使用`otu_group_exist.txt`在线 http://www.ehbio.com/ImageGP 绘制Venn/Upset/Sanky
+
+
+
+# β多样性 Beta diversity 
+
+## 主坐标轴分析 PCoA
+
+principal coordinate analysis (PCoA)
+
+```{r beta_pcoa, fig.show='asis', fig.width=4, fig.height=2.5}
+# 主坐标轴分析，可选距离矩阵bray_curtis、unifrac、unifrac_binary、jaccard、manhatten、euclidean
+
+##############################################################计算P值
+library(vegan)
+
+## 1. 读距离矩阵 ------------------------------------------------
+distance_type <- "euclidean"
+distance_mat <- read.table(
+  paste0("beta/", distance_type, ".txt"),
+  header = TRUE,
+  row.names = 1,
+  sep = "\t",
+  comment.char = ""
+)
+
+## 2. 找出距离矩阵和 metadata 共有的样本，并对齐顺序 ----------
+samples_dist  <- rownames(distance_mat)
+samples_meta  <- rownames(metadata)
+
+common_samples <- intersect(samples_dist, samples_meta)
+
+# 如果你想看一下重叠了多少个：
+length(common_samples)
+
+# 只保留共有样本，并按相同顺序排列
+distance_mat2 <- distance_mat[common_samples, common_samples]
+meta_use      <- metadata[common_samples, , drop = FALSE]
+
+# 再确认一下行名一模一样
+stopifnot(identical(rownames(distance_mat2), rownames(meta_use)))
+
+## 3. 构建 dist 对象 --------------------------------------------
+dist_obj <- as.dist(distance_mat2)
+
+## 4. 分组列设置（这里假设列名叫 Group）-----------------------
+meta_use$Group <- factor(meta_use$Group)
+
+if (nlevels(meta_use$Group) < 2) {
+  stop("meta_use$Group 只有一个水平，无法计算 PERMANOVA P 值。")
+}
+
+## 5. 只计算 P 值 -----------------------------------------------
+adon <- adonis2(
+  dist_obj ~ Group,   # ❗ 这里只写列名 Group
+  data = meta_use,    # ❗ 一定要用对齐后的 meta_use，而不是 metadata
+  permutations = 999
+)
+
+adon
+pval <- adon$`Pr(>F)`[1]
+pval
+# Plotting Constrained PCoA based on distance matrix
+(p = beta_pcoa(distance_mat, metadata, groupID = group)+ggplot2::scale_color_manual(values=mycolor))
+p <- p + ggtitle(paste0("PCoA (", distance_type, "), p = ", signif(pval, 3)))
+# # Saving figure
+ggsave(paste0("beta/pcoa_",distance_type,".pdf"), p, width = width, height = height, units = "mm")
+# p3 = p
+# 
+# # statistic each pairwise by adonis
+# beta_pcoa_stat(distance_mat, metadata, groupID = group)
+# 结果文件默认见beta_pcoa_stat.txt
+```
+
+unweighted_unifrac
+```{r beta_pcoa, fig.show='asis', fig.width=4, fig.height=2.5}
+# 主坐标轴分析，可选距离矩阵bray_curtis、unifrac、unifrac_binary、jaccard、manhatten、euclidean
+# 设置距离矩阵类似，常用bray_curtis或unifrac
+distance_type = "euclidean"
+# Data reading
+distance_mat = read.table(paste0("beta/",distance_type,".txt"), header=T, row.names=1, sep="\t", comment.char="")
+distance_mat[1:3, 1:3]
+
+# Plotting Constrained PCoA based on distance matrix
+(p = beta_pcoa(distance_mat, metadata, groupID = group)+
+  ggplot2::scale_color_manual(values=mycolor))
+
+# Saving figure
+ggsave(paste0("beta/pcoa_",distance_type,".pdf"), p, width = width, height = height, units = "mm")
+p3 = p
+
+# statistic each pairwise by adonis
+beta_pcoa_stat(distance_mat, metadata, groupID = group)
+# 结果文件默认见beta_pcoa_stat.txt
+```
+
+weighted_unifrac
+```{r beta_pcoa, fig.show='asis', fig.width=4, fig.height=2.5}
+# 主坐标轴分析，可选距离矩阵bray_curtis、unifrac、unifrac_binary、jaccard、manhatten、euclidean
+# 设置距离矩阵类似，常用bray_curtis或unifrac
+distance_type = "jaccard"
+# Data reading
+distance_mat = read.table(paste0("beta/",distance_type,".txt"), header=T, row.names=1, sep="\t", comment.char="")
+distance_mat[1:3, 1:3]
+
+# Plotting Constrained PCoA based on distance matrix
+(p = beta_pcoa(distance_mat, metadata, groupID = group)+
+  ggplot2::scale_color_manual(values=mycolor))
+
+# Saving figure
+ggsave(paste0("beta/pcoa_",distance_type,".pdf"), p, width = width, height = height, units = "mm")
+p3 = p
+
+# statistic each pairwise by adonis
+beta_pcoa_stat(distance_mat, metadata, groupID = group)
+# 结果文件默认见beta_pcoa_stat.txt
+```
+
+binary_jaccard
+```{r beta_pcoa, fig.show='asis', fig.width=4, fig.height=2.5}
+# 主坐标轴分析，可选距离矩阵bray_curtis、unifrac、unifrac_binary、jaccard、manhatten、euclidean
+# 设置距离矩阵类似，常用bray_curtis或unifrac
+distance_type = "manhatten"
+# Data reading
+distance_mat = read.table(paste0("beta/",distance_type,".txt"), header=T, row.names=1, sep="\t", comment.char="")
+distance_mat[1:3, 1:3]
+
+# Plotting Constrained PCoA based on distance matrix
+(p = beta_pcoa(distance_mat, metadata, groupID = group)+
+  ggplot2::scale_color_manual(values=mycolor))
+
+# Saving figure
+ggsave(paste0("beta/pcoa_",distance_type,".pdf"), p, width = width, height = height, units = "mm")
+p3 = p
+
+# statistic each pairwise by adonis
+beta_pcoa_stat(distance_mat, metadata, groupID = group)
+# 结果文件默认见beta_pcoa_stat.txt
+```
+# 物种组成 Taxonomy stackplot
+
+分别绘制样本和组均值的物种组成
+
+Samples and groups
+
+```{r taxonomy, fig.show='asis', fig.width=4, fig.height=2.5}
+# 设置分析级别 门p、纲c、目o、科f、属g
+tax_level = "g"
+# Data reading
+tax_phylum = read.table(paste0("tax/sum_", tax_level, ".txt"), header=T, row.names=1, sep="\t", comment.char="")
+tax_phylum[1:3, 1:3]
+mycolor <- c("#4292c6", "#9ecae1",  "#d6e3ee", "#a50f15",  "#f16a15", "#4daf4a", "#b2df8a", "#e9f6a4", "#984ea3","#fee0d2")
+
+# Plotting samples taxonomy composition
+(p = tax_stackplot(tax_phylum, metadata, topN = 10, groupID = group, style = "sample", sorted = "abundance"))
+p =p+ scale_fill_manual(values = mycolor)
+ggsave(paste0("tax/", tax_level,"_sample.pdf"), p, width = 200, height = height, units = "mm")
+
+# Plotting groups taxonomy composition
+(p = tax_stackplot(tax_phylum, metadata, topN = 10, groupID = group, style = "group", sorted = "abundance"))
+p = p+ scale_fill_manual(values = mycolor)
+ggsave(paste0("tax/", tax_level,"_group.pdf"), p, width = width, height = height, units = "mm")
+
+```
+
+```{r RColorBrewer}
+# 修改配色方案
+library(RColorBrewer)
+display.brewer.all()
+# p = p + scale_fill_brewer(palette = "Set1")
+# p
+
+mycolor <- c("#4292c6", "#9ecae1",  "#d6e3ee", "#a50f15",  "#f16a15", "#4daf4a", "#b2df8a", "#e9f6a4", "#984ea3","#fee0d2")
+
+p = p + scale_fill_manual(values = mycolor)
+p
+ggsave(paste0("tax/", tax_level,"_sample_changecolor.pdf"), p, width = 12, height = 9)
+
+p = p + scale_fill_manual(values = mycolor)
+p
+ggsave(paste0("tax/", tax_level,"_group_changecolor.pdf"), p, width = 12, height = 9)
+```
